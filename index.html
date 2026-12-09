@@ -56,7 +56,7 @@
     padding:22px 22px 18px;border-radius:22px;background:var(--paper);
     background-image:radial-gradient(rgba(74,52,43,.05) 1px, transparent 1.2px);background-size:7px 7px;
     box-shadow:0 1px 0 #fff inset, 0 24px 50px -18px rgba(30,22,40,.6), 0 0 0 1.5px rgba(74,52,43,.07);
-    transform:translateY(calc(100% + 40px)) rotate(1.5deg);transition:transform .7s cubic-bezier(.2,1.1,.3,1);}
+    transform:translateY(calc(100% + 40px)) rotate(1.5deg);transition:transform .5s cubic-bezier(.2,1.1,.3,1);}
   #card.on{transform:translateY(0) rotate(0)}
   #card .meta{display:flex;align-items:center;gap:10px;font:500 11px/1 "Fraunces",Georgia,serif;letter-spacing:.2em;color:var(--deep)}
   #card .meta i{flex:1;border-top:1.5px dashed rgba(210,80,63,.5)}
@@ -834,11 +834,11 @@ const DEMO=/demo/.test(hash), REC=/rec/.test(hash);
 if(DEMO) opened=new Set();
 
 /* ───────────────────────── 声音：全部现场合成，不用音频文件 ─────────────────────────
-   背景乐是音乐盒弹的《Jingle Bells》副歌（传统曲目，公有领域），96 拍/分，一遍正好 40 秒。
+   背景乐是音乐盒弹的《Jingle Bells》副歌（传统曲目，公有领域），144 拍/分：副歌一遍再接后半段，一共正好 40 秒。
    网页里：第一次点按后才出声（浏览器规定），右上角可以静音。
    录制（#rec）：不出声，只记下每个音效发生的时刻，录完用同一套声音离线合成音轨。 */
 const SND=(()=>{
-  const BEAT=60/96, LOOP=64;
+  const BEAT0=60/144, LOOP=96;
   const mf=m=>440*Math.pow(2,(m-69)/12);
   const noiseCache=new WeakMap();
   function noise(c){ let b=noiseCache.get(c); if(!b){ b=c.createBuffer(1,c.sampleRate*2,c.sampleRate); const d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; noiseCache.set(c,b); } return b; }
@@ -847,7 +847,7 @@ const SND=(()=>{
     const rev=c.createConvolver(), len=Math.floor(c.sampleRate*1.9), ir=c.createBuffer(2,len,c.sampleRate);
     for(let ch=0;ch<2;ch++){ const d=ir.getChannelData(ch); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2); }
     rev.buffer=ir; const rg=c.createGain(); rg.gain.value=.32; rev.connect(rg).connect(master);
-    const music=c.createGain(); music.gain.value=.36; music.connect(master); const ms=c.createGain(); ms.gain.value=.38; music.connect(ms).connect(rev);
+    const music=c.createGain(); music.gain.value=.32; music.connect(master); const ms=c.createGain(); ms.gain.value=.38; music.connect(ms).connect(rev);
     const sfx=c.createGain(); sfx.gain.value=1.25; sfx.connect(master); const ss=c.createGain(); ss.gain.value=.22; sfx.connect(ss).connect(rev);
     return {master,music,sfx};
   }
@@ -869,11 +869,11 @@ const SND=(()=>{
     tap(c,o,t){ nz(c,o,t,.035,'bandpass',2900,2400,1.3,.22); tone(c,o,t,1500,900,.04,.05); },
     tick(c,o,t){ const k=.9+Math.random()*.2; nz(c,o,t,.018,'bandpass',4300*k,4300*k,3,.16); tone(c,o,t,2300*k,2100*k,.02,.035); },
     windup(c,o,t,dur){ const N=15; for(let k=1;k<=N;k++){ const u=1-Math.pow(1-k/N,1/3); FX.tick(c,o,t+u*dur); } },
-    slide(c,o,t,dir){ const out=dir>0; nz(c,o,t,.42,'bandpass',out?480:1500,out?1700:430,.9,.2,.07); knock(c,o,t+(out?.4:.46),out?.3:.45); },
+    slide(c,o,t,dir){ const out=dir>0; nz(c,o,t,.32,'bandpass',out?480:1500,out?1700:430,.9,.2,.05); knock(c,o,t+(out?.29:.33),out?.3:.45); },
     pop(c,o,t){ tone(c,o,t,560,130,.17,.5); nz(c,o,t,.07,'lowpass',2600,1800,.7,.25); },
     sparkle(c,o,t){ const pool=[84,86,88,91,93,96,98,100,103]; let tt=t+.02; for(let i=0;i<9;i++){ mb(c,o,tt,pool[i],.05+Math.random()*.05,(Math.random()*2-1)*.6); tt+=.035+Math.random()*.03; } },
-    whoosh(c,o,t,dir){ const up=dir>0; nz(c,o,t,.55,'bandpass',up?340:2600,up?2600:340,1.4,.14,.22); },
-    chimes(c,o,t){ [72,76,79,84,88,91,96,100].forEach((m,i)=>mb(c,o,t+.22+i/8*.6+.42,m,.075,(i/7-.5)*.5)); },
+    whoosh(c,o,t,dir){ const up=dir>0; nz(c,o,t,.45,'bandpass',up?340:2600,up?2600:340,1.4,.14,.22); },
+    chimes(c,o,t){ [72,76,79,84,88,91,96,100].forEach((m,i)=>mb(c,o,t+.15+i/8*.4+.3,m,.075,(i/7-.5)*.5)); },
     card(c,o,t){ nz(c,o,t,.3,'bandpass',900,2200,1,.07,.12); mb(c,o,t+.12,91,.11); mb(c,o,t+.21,96,.09); },
     rattle(c,o,t){ knock(c,o,t,.32); knock(c,o,t+.1,.26); knock(c,o,t+.2,.2); mb(c,o,t+.55,67,.09); mb(c,o,t+.75,62,.09); },
   };
@@ -884,13 +884,14 @@ const SND=(()=>{
       [[76,1],[76,1],[76,2]],[[76,1],[76,1],[76,2]],[[76,1],[79,1],[72,1.5],[74,.5]],[[76,4]],
       [[77,1],[77,1],[77,1],[77,1]],[[77,1],[76,1],[76,1],[76,.5],[76,.5]],[[79,1],[79,1],[77,1],[74,1]],[[72,4]]];
     const ch=[C,C,C,C,F,C,D7,G7,C,C,C,C,F,C,G7,C];
-    mel.forEach((bar,i)=>{ let b=i*4; for(const [m,l] of bar){ ev.push({b,k:'mb',m:m+12,v:.3}); ev.push({b,k:'mb',m,v:.08}); b+=l; } });
-    ch.forEach((c3,i)=>{ const b=i*4, last=i===15; ev.push({b,k:'mb',m:c3[0]+12,v:.14,p:-.25});
+    const order=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,8,9,10,11,12,13,14,15];
+    order.forEach((bi,i)=>{ let b=i*4; for(const [m,l] of mel[bi]){ ev.push({b,k:'mb',m:m+12,v:.3}); ev.push({b,k:'mb',m,v:.08}); b+=l; } });
+    order.forEach((bi,i)=>{ const c3=ch[bi], b=i*4, last=i===order.length-1; ev.push({b,k:'mb',m:c3[0]+12,v:.14,p:-.25});
       if(!last){ ev.push({b:b+1,k:'mb',m:c3[1]+12,v:.09,p:-.15},{b:b+1,k:'mb',m:c3[2]+12,v:.09,p:-.15},{b:b+2,k:'mb',m:c3[2]+12,v:.1,p:-.25},{b:b+3,k:'mb',m:c3[1]+12,v:.09,p:-.15},{b:b+3,k:'mb',m:c3[2]+12,v:.09,p:-.15}); }
       const n=last?2:8; for(let j=0;j<n;j++) ev.push({b:b+j*.5,k:'bell',v:j%2?.045:(j%4===2?.08:.06)}); });
     return ev.sort((a,b)=>a.b-b.b); })();
   function sleigh(c,o,t,v){ nz(c,o,t,.13,'highpass',6800,6800,.7,v,.002,.3); nz(c,o,t+.012,.09,'bandpass',9500,9500,4,v*.6,.002,.35); }
-  function music(c,o,from,to,t0){ const L=LOOP*BEAT; for(let k=Math.max(0,Math.floor((from-t0)/L));;k++){ const base=t0+k*L; if(base>=to) break;
+  function music(c,o,from,to,t0,BEAT=BEAT0){ const L=LOOP*BEAT; for(let k=Math.max(0,Math.floor((from-t0)/L));;k++){ const base=t0+k*L; if(base>=to) break;
       for(const e of SONG){ const t=base+e.b*BEAT; if(t<from) continue; if(t>=to) break; if(e.k==='mb') mb(c,o,t,e.m,e.v,e.p||0); else sleigh(c,o,t,e.v); } } }
 
   let ctx=null, B=null, muted=false, t0=0, upto=0, timer=0; const log=[];
@@ -908,7 +909,8 @@ const SND=(()=>{
   for(const n of ['pointerdown','touchend','click','keydown']) addEventListener(n,e=>{ if(e.target&&e.target.closest&&e.target.closest('#snd')) return; unlock(); },{capture:true,passive:true});
   // 录制用：把记下的音效和整首背景乐离线合成成 WAV（base64 放在 window.__wav）
   async function render(dur,off){ const SR=48000, c=new OfflineAudioContext(2,Math.ceil(dur*SR),SR), b=bus(c); b.master.gain.value=.8;
-    music(c,b.music,0,dur,0); b.music.gain.setValueAtTime(.36,Math.max(0,dur-.5)); b.music.gain.linearRampToValueAtTime(0,dur-.02);
+    const fit=dur/LOOP, beat=(fit>.35&&fit<.46)?fit:BEAT0;   // 视频 33–44 秒时，调速度让曲子正好在最后一帧结束
+    music(c,b.music,0,dur,0,beat); b.music.gain.setValueAtTime(.32,Math.max(0,dur-.5)); b.music.gain.linearRampToValueAtTime(0,dur-.02);
     for(const [t,n,a] of log){ const tt=t-off; if(tt>=0&&tt<dur-.05) FX[n](c,b.sfx,tt,...a); }
     const buf=await c.startRendering(), L=buf.getChannelData(0), R=buf.getChannelData(1), N=L.length, out=new DataView(new ArrayBuffer(44+N*4));
     const w=(o,s)=>{ for(let i=0;i<s.length;i++) out.setUint8(o+i,s.charCodeAt(i)); };
@@ -945,11 +947,11 @@ async function openDay(day){
   buildMedallion(g.theme);
   const from={...rig}, to=focusRig(d), s0=spin, s1=s0+norm(-d.angle-s0);
   await Promise.all([
-    tween(.95,t=>{ spin=lerp(s0,s1,t); },ease.io),
-    tween(1.05,t=>{ for(const k in to) rig[k]=lerp(from[k],to[k],t); fx.focus=lerp(.56,.5,t); },ease.io),
+    tween(.7,t=>{ spin=lerp(s0,s1,t); },ease.io),
+    tween(.75,t=>{ for(const k in to) rig[k]=lerp(from[k],to[k],t); fx.focus=lerp(.56,.5,t); },ease.io),
   ]);
   const o0=d.out; SND.play('slide',1);
-  await tween(.5,t=>{ d.out=lerp(o0,.5,t); },ease.back);
+  await tween(.35,t=>{ d.out=lerp(o0,.5,t); },ease.back);
   // 纸屑冲出来，圆纸垫和礼物一片片飞到镜头前
   applyRig();
   const mouth=stage.worldToLocal(d.group.localToWorld(new THREE.Vector3(0,.1,-.22)));
@@ -957,16 +959,16 @@ async function openDay(day){
   burst(mouth); SND.play('pop'); SND.play('sparkle'); SND.play('whoosh',1); SND.play('chimes');
   giftHolder.clear(); giftHolder.add(gift.group); gift.group.visible=true;
   const medDest=medallion.position.clone();
-  tween(.8,t=>{ medallion.visible=true; medallion.position.lerpVectors(mouth,medDest,t); medallion.scale.setScalar(Math.max(.001,t)*M.U*1.12); medallion.rotation.z=(1-t)*-2.2; },ease.back,.05);
-  tween(.9,t=>{ fx.dim=t; fx.flat=t*1.5; },ease.out);
+  tween(.6,t=>{ medallion.visible=true; medallion.position.lerpVectors(mouth,medDest,t); medallion.scale.setScalar(Math.max(.001,t)*M.U*1.12); medallion.rotation.z=(1-t)*-2.2; },ease.back,.04);
+  tween(.6,t=>{ fx.dim=t; fx.flat=t*1.5; },ease.out);
   const n=gift.parts.length;
-  tween(1.0,t=>{ gift.group.position.lerpVectors(mouth,dest,t); gift.group.position.y+=Math.sin(t*Math.PI)*M.U*.22; gift.group.scale.setScalar(lerp(.12,1,t)*M.U*.84); },ease.out,.12);
+  tween(.75,t=>{ gift.group.position.lerpVectors(mouth,dest,t); gift.group.position.y+=Math.sin(t*Math.PI)*M.U*.22; gift.group.scale.setScalar(lerp(.12,1,t)*M.U*.84); },ease.out,.08);
   gift.parts.forEach((p,i)=>{ const h=p.userData.home, s=p.userData.sc;
     p.position.set(h.x+s.x,h.y+s.y,h.z+s.z); p.rotation.set(s.rx,0,h.rz+s.rz); p.visible=false;
-    tween(.85,t=>{ p.visible=true; const u=1-t; p.position.set(h.x+s.x*u,h.y+s.y*u,h.z+s.z*u); p.rotation.set(s.rx*u,0,h.rz+s.rz*u); },ease.back,.22+i/n*.6); });
-  await wait(1.25);
+    tween(.6,t=>{ p.visible=true; const u=1-t; p.position.set(h.x+s.x*u,h.y+s.y*u,h.z+s.z*u); p.rotation.set(s.rx*u,0,h.rz+s.rz*u); },ease.back,.15+i/n*.4); });
+  await wait(.85);
   $('card').classList.add('on'); SND.play('card');
-  await wait(.5);
+  await wait(.35);
   opened.add(day); save(); state='reveal';
 }
 async function closeGift(){
@@ -976,16 +978,16 @@ async function closeGift(){
   const mouth=stage.worldToLocal(d.group.localToWorld(new THREE.Vector3(0,.1,-.22)));
   const g0=gift.group.position.clone(), m0=medallion.position.clone(), gs=gift.group.scale.x, ms=medallion.scale.x;
   await Promise.all([
-    tween(.55,t=>{ gift.group.position.lerpVectors(g0,mouth,t); gift.group.scale.setScalar(lerp(gs,.02,t)); },ease.in),
-    tween(.55,t=>{ medallion.position.lerpVectors(m0,mouth,t); medallion.scale.setScalar(lerp(ms,.001,t)); medallion.rotation.z=t*1.5; },ease.in,.05),
-    tween(.6,t=>{ fx.dim=1-t; fx.flat=(1-t)*1.5; },ease.io),
+    tween(.42,t=>{ gift.group.position.lerpVectors(g0,mouth,t); gift.group.scale.setScalar(lerp(gs,.02,t)); },ease.in),
+    tween(.42,t=>{ medallion.position.lerpVectors(m0,mouth,t); medallion.scale.setScalar(lerp(ms,.001,t)); medallion.rotation.z=t*1.5; },ease.in,.05),
+    tween(.45,t=>{ fx.dim=1-t; fx.flat=(1-t)*1.5; },ease.io),
   ]);
   gift.group.visible=false; medallion.visible=false; medallion.position.copy(m0);
   const from={...rig}, to=homeRig();
   document.body.classList.remove('open'); setHead(); SND.play('slide',-1);
   await Promise.all([
-    tween(.5,t=>{ d.out=lerp(.5,.13,t); },ease.io),
-    tween(1.0,t=>{ for(const k in to) rig[k]=lerp(from[k],to[k],t); fx.focus=lerp(.5,.56,t); },ease.io),
+    tween(.35,t=>{ d.out=lerp(.5,.13,t); },ease.io),
+    tween(.75,t=>{ for(const k in to) rig[k]=lerp(from[k],to[k],t); fx.focus=lerp(.5,.56,t); },ease.io),
   ]);
   current=null; state='home';
 }
